@@ -14,8 +14,14 @@ def main():
     parser.add_argument("study", type=Path)
     parser.add_argument("--task", default="walk", choices=["walk", "juggle_walk"])
     args = parser.parse_args()
-    status = json.loads((args.study/"status.json").read_text())
-    seeds = sorted({job["seed"] for job in status["jobs"] if job["task"] == args.task})
+    if (args.study/"status.json").exists():
+        status = json.loads((args.study/"status.json").read_text())
+        seeds = sorted({job["seed"] for job in status["jobs"] if job["task"] == args.task})
+        phase = status["phase"]
+    else:
+        comparison = json.loads((args.study/args.task/"comparison.json").read_text())
+        seeds = comparison["seeds"]
+        phase = comparison["study_phase"]
     rows = {}
     for method in ("original", "port"):
         rows[method] = [json.loads((args.study/args.task/method/f"seed-{s}"/"evaluation.json").read_text()) for s in seeds]
@@ -27,13 +33,15 @@ def main():
             ax.plot([0, 1], values[:, k], color="#aaa", lw=1, ls="--", alpha=.8)
         for k in range(2):
             ax.scatter(np.full(len(seeds), k), values[k], color=colors[k], zorder=3)
-            ax.errorbar(k, values[k].mean(), yerr=values[k].std(ddof=1),
+            ax.errorbar(k, values[k].mean(), yerr=values[k].std(ddof=1) if len(seeds) > 1 else None,
                         fmt="_", markersize=25, capsize=5, color=colors[k], lw=2)
         ax.set(xticks=[0, 1], xticklabels=["Isaac Gym original", "Isaac Lab port"], ylabel=title)
         ax.grid(axis="y", alpha=.2)
-    phase = status["phase"]
     title = "Matched pilot — unconverged" if phase == "pilot" else "Full-budget matched study"
-    fig.suptitle(f"{title} | {len(seeds)} seeds | error bars: SD of seed means")
+    if len(seeds) == 1:
+        title = "Single-seed full-budget comparison" if phase == "full" else "Single-seed pilot"
+    uncertainty = "SD of seed means" if len(seeds) > 1 else "uncertainty not estimated"
+    fig.suptitle(f"{title} | {len(seeds)} training seed(s) | {uncertainty}")
     figure = args.study/args.task/"comparison.png"
     fig.savefig(figure, dpi=180)
     plt.close(fig)

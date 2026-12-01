@@ -56,6 +56,13 @@ batching contact sensors. A 100,000-update walking run therefore takes roughly
 changes. Original and port runs each need three seeds. Juggling uses the
 140,000-update schedule from the original configuration.
 
+## Two-day core study
+
+For the full-budget, one-seed original/port comparison on both tasks, see
+[the deadline profile](docs/deadline.md). It submits four concurrent one-GPU
+runs after smoke and timing checks, then collects single-seed comparisons
+without claiming training-seed uncertainty. Extensions are excluded.
+
 ## Run on TAMU HPRC
 
 See [the cluster guide](docs/cluster.md) for transfer, separate container recipes,

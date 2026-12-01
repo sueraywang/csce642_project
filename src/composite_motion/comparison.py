@@ -29,7 +29,9 @@ def compare(baseline_paths, candidate_paths, tolerance=.10, minimum_seeds=3):
             raise ValueError("Evaluation episode counts must match")
     rng = np.random.default_rng(42)
     result = {"seeds": sorted(baseline), "tolerance": tolerance,
-              "metrics": {}, "matched_budget": True}
+              "metrics": {}, "matched_budget": True,
+              "n_training_seeds": len(baseline),
+              "uncertainty": "not_estimated_single_seed" if len(baseline) == 1 else "paired_seed_bootstrap"}
     for metric in ("target_reward", "length"):
         seeds = sorted(baseline)
         a = np.array([baseline[s]["metrics"][metric]["mean"] for s in seeds])
@@ -37,11 +39,13 @@ def compare(baseline_paths, candidate_paths, tolerance=.10, minimum_seeds=3):
         differences = b-a
         denominator = abs(float(a.mean()))
         relative = abs(float(differences.mean()))/denominator if denominator > 1e-12 else (0. if np.allclose(a, b) else float("inf"))
-        samples = rng.integers(0, len(seeds), size=(10000, len(seeds)))
-        interval = np.quantile(differences[samples].mean(-1), [.025, .975])
+        interval = None
+        if len(seeds) > 1:
+            samples = rng.integers(0, len(seeds), size=(10000, len(seeds)))
+            interval = np.quantile(differences[samples].mean(-1), [.025, .975]).tolist()
         result["metrics"][metric] = {
             "baseline_mean": float(a.mean()), "candidate_mean": float(b.mean()),
-            "paired_difference_ci95": interval.tolist(),
+            "paired_difference_ci95": interval,
             "relative_difference": relative if np.isfinite(relative) else None,
             "within_tolerance": bool(relative <= tolerance)}
     result["passes_point_estimate"] = all(m["within_tolerance"] for m in result["metrics"].values())
