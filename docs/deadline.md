@@ -161,3 +161,42 @@ The combined full-job requests for this recovery profile are up to 168 GPU-hours
 (approximately 13,440 SUs at the conservative planning rate), plus smoke/setup
 costs. Actual charging follows HPRC's effective-core and GPU policy; check the
 live allocation balance with `myproject`.
+
+
+## Finish at the existing cutoff without extending training
+
+The deadline-first option leaves all four current jobs and their time limits
+unchanged. It adds no training after cutoff. Copy the current code update to
+Grace, then run on the login node:
+
+```bash
+python3 cluster/submit_cutoff.py --dry-run
+python3 cluster/submit_cutoff.py
+```
+
+The command reads the four training IDs from the existing continuation ledger.
+An evaluation-only GPU job uses `afterany` dependencies, so it runs even if
+a training job times out. Once that job is queued, pending earlier collection
+and recorded port recovery jobs are cancelled; current training jobs are
+untouched. Repeated invocation reuses the finalizer recorded in
+`outputs/cluster/cutoff-finalizer.json`.
+
+Finalization reuses valid 100-episode evaluations when present, otherwise
+evaluates the latest saved checkpoint. It never resumes training. The port
+checkpoint records its exact update/transition count. A named completed
+original checkpoint records its budget through its filename; an interrupted
+original `ckpt` has no saved epoch. Its budget remains uncertain, with a
+conservative interval inferred from the existing 10-update log and 50-update
+save cadence where possible. No exact count is invented.
+
+Results and plots are written separately under
+`outputs/cluster/deadline-results/walk/` and
+`outputs/cluster/deadline-results/juggle_walk/`. A completed full-budget
+pair can retain the usual comparison. Different or uncertain budgets receive
+a descriptive comparison, with `matched_budget=false` and no pass/fail
+reproduction claim. All outputs remain explicitly single-seed.
+
+The finalizer requests one A100 for at most one hour to perform evaluation and
+plotting. This is additional evaluation time after the training jobs end,
+rather than more training time. Check its log
+`logs/composite-finalize-JOB_ID.log` after it starts.

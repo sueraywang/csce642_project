@@ -15,14 +15,25 @@ def main():
     p.add_argument("--task", choices=["walk", "juggle_walk"], default="walk")
     p.add_argument("--checkpoint", type=Path, required=True)
     p.add_argument("--training-seed", type=int, required=True)
-    p.add_argument("--training-steps", type=int, required=True,
-                   help="Measured transition budget of this checkpoint; do not guess for pretrained models")
+    budget_group = p.add_mutually_exclusive_group(required=True)
+    budget_group.add_argument("--training-steps", type=int,
+                   help="Measured transition budget of this checkpoint")
+    budget_group.add_argument("--training-steps-bounds", type=int, nargs=2,
+                   help="Conservative lower/upper bounds for a checkpoint with no saved epoch")
+    budget_group.add_argument("--unknown-training-budget", action="store_true",
+                   help="Evaluate without claiming an exact training budget")
     p.add_argument("--seed", type=int, default=1001)
     p.add_argument("--episodes", type=int, default=100)
     p.add_argument("--num-envs", type=int, default=32)
     p.add_argument("--device", type=int, default=0)
     p.add_argument("--output", type=Path, required=True)
     args = p.parse_args()
+    if args.training_steps is not None and args.training_steps <= 0:
+        p.error("--training-steps must be positive")
+    if args.training_steps_bounds is not None:
+        lower, upper = args.training_steps_bounds
+        if not 0 < lower <= upper:
+            p.error("Training step bounds must be positive and ordered")
     from runtime import bootstrap
     bootstrap(legacy=True)
     source, checkpoint, output = args.source.resolve(), args.checkpoint.resolve(), args.output.resolve()
@@ -75,7 +86,8 @@ def main():
                for k in rows[0]}
     result = {"schema_version": 1, "is_physics": True, "backend": "isaacgym", "task": args.task,
               "catch_mode": "snap", "aggregation": "fixed", "training_seed": args.training_seed,
-              "training_steps": args.training_steps, "evaluation_seed": args.seed, "episode_budget": 500,
+              "training_steps": args.training_steps,
+              "training_steps_bounds": args.training_steps_bounds, "evaluation_seed": args.seed, "episode_budget": 500,
               "episodes": rows, "metrics": metrics, "checkpoint": str(checkpoint)}
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(result, indent=2)+"\n")

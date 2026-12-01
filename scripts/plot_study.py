@@ -40,6 +40,8 @@ def main():
     title = "Matched pilot — unconverged" if phase == "pilot" else "Full-budget matched study"
     if len(seeds) == 1:
         title = "Single-seed full-budget comparison" if phase == "full" else "Single-seed pilot"
+    if phase == "cutoff":
+        title = "Single-seed deadline-limited comparison"
     uncertainty = "SD of seed means" if len(seeds) > 1 else "uncertainty not estimated"
     fig.suptitle(f"{title} | {len(seeds)} training seed(s) | {uncertainty}")
     figure = args.study/args.task/"comparison.png"
