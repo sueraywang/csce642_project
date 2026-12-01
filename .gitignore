@@ -1,0 +1,44 @@
+# Python environments and generated files
+.venv*/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+.coverage
+htmlcov/
+
+# Downloaded software, motion data, simulation caches and results
+third_party/
+data/
+outputs/
+.native/
+.native-conda/
+*.usd
+*.usda
+*.usdc
+*.pt
+*.pth
+*.ckpt
+*.sif
+*.tar
+*.tar.gz
+
+# Machine/account settings and credentials
+.env
+.env.*
+!.env.example
+cluster/local.env
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+.netrc
+.pypirc
+
+# Editors and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

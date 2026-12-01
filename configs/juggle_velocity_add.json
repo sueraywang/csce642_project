@@ -1,0 +1,52 @@
+{
+  "env": {
+    "task": "juggle_walk",
+    "catch_mode": "velocity",
+    "num_envs": 512,
+    "device": "cuda:0",
+    "seed": 1,
+    "control_hz": 30,
+    "physics_substeps": 4,
+    "episode_steps": 500,
+    "target_timer_min": 90,
+    "target_timer_max": 150,
+    "throw_interval": 20,
+    "dwell_time": 12,
+    "ball_radius": 0.05,
+    "catch_radius": 0.1,
+    "catch_speed": 1.0,
+    "fall_height": 0.15,
+    "motion_dir": "data/motions",
+    "humanoid_xml": "third_party/CompositeMotion/assets/humanoid.xml",
+    "cache_dir": "data/usd"
+  },
+  "ppo": {
+    "horizon": 8,
+    "epochs": 5,
+    "batch_size": 256,
+    "actor_lr": 5e-06,
+    "critic_lr": 0.0001,
+    "disc_lr": 1e-05,
+    "gamma": 0.95,
+    "gae_lambda": 0.95,
+    "clip": 0.2,
+    "value_coef": 0.5,
+    "entropy_coef": 0.0,
+    "max_grad_norm": 1.0,
+    "hidden": [
+      256,
+      256
+    ],
+    "disc_hidden": [
+      256,
+      128
+    ],
+    "disc_steps": 1,
+    "gradient_penalty": 10.0,
+    "penalty_mode": "interpolate",
+    "aggregation": "add",
+    "terminate_reward": -25.0,
+    "iterations": 140000,
+    "checkpoint_interval": 1000
+  }
+}

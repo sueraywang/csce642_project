@@ -1,0 +1,30 @@
+Bootstrap: docker
+From: python:3.12-slim-bookworm
+
+%files
+    requirements-ovphysx.txt /opt/requirements-ovphysx.txt
+    third_party/IsaacLab3/source /opt/IsaacLab3/source
+
+%post
+    apt-get update
+    apt-get install -y --no-install-recommends g++ libgomp1 libgl1 libglib2.0-0 libx11-6 libxext6 libxrender1
+    python -m pip install --no-cache-dir --upgrade pip 'setuptools>=77,<82' 'wheel<0.46'
+    python -m pip install --no-cache-dir -r /opt/requirements-ovphysx.txt
+    python -m pip install --no-cache-dir --no-build-isolation \
+      -e /opt/IsaacLab3/source/isaaclab \
+      -e /opt/IsaacLab3/source/isaaclab_ov \
+      -e /opt/IsaacLab3/source/isaaclab_physx \
+      -e /opt/IsaacLab3/source/isaaclab_newton \
+      -e /opt/IsaacLab3/source/isaaclab_visualizers \
+      -e /opt/IsaacLab3/source/isaaclab_assets \
+      -e /opt/IsaacLab3/source/isaaclab_contrib
+    python -m pip check
+    mkdir -p /project /jobtmp /scratch /work /general
+
+%environment
+    export PYTHONPATH=/project/src
+    export PYTHONUNBUFFERED=1
+    export OMP_NUM_THREADS=2
+
+%labels
+    Description "Composite Motion standalone Isaac Lab v3.0.0 / CUDA 13"

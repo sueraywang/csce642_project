@@ -1,0 +1,15 @@
+{
+  "CompositeMotion": {
+    "url": "https://github.com/xupei0610/CompositeMotion.git",
+    "revision": "c51d56c795be18463b829079ef941d0aeb58a5e7",
+    "directory": "third_party/CompositeMotion",
+    "license": "MIT"
+  },
+  "IsaacLab3": {
+    "url": "https://github.com/isaac-sim/IsaacLab.git",
+    "revision": "e3f7d9ff1f5d7f8280de3ece9000b7117f66bcf4",
+    "tag": "v3.0.0",
+    "directory": "third_party/IsaacLab3",
+    "license": "BSD-3-Clause"
+  }
+}
