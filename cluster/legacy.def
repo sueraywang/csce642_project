@@ -6,7 +6,7 @@ From: python:3.8-slim-bullseye
     apt-get install -y --no-install-recommends g++ libgomp1 libgl1 libglib2.0-0 libx11-6 libxext6 libxrender1
     python -m pip install --no-cache-dir 'pip<25.1' 'setuptools<76' wheel
     python -m pip install --no-cache-dir torch==1.12.1+cu113 --extra-index-url https://download.pytorch.org/whl/cu113
-    python -m pip install --no-cache-dir numpy==1.23.1 scipy==1.10.1 PyYAML tensorboard==2.8.0 'protobuf<3.21' ninja==1.11.1.3 nvidia-cuda-nvrtc-cu11==11.8.89
+    python -m pip install --no-cache-dir numpy==1.23.1 scipy==1.10.1 PyYAML tensorboard==2.8.0 six==1.16.0 'protobuf<3.21' ninja==1.11.1.3 nvidia-cuda-nvrtc-cu11==11.8.89
     # Isaac Gym is separately licensed: bind your own existing installation at runtime.
     mkdir -p /project /jobtmp /scratch /work /general
     python -m pip check

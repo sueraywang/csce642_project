@@ -73,12 +73,13 @@ else
   }
   "$python" -m pip install --upgrade 'pip<25.1' 'setuptools<76' wheel
   "$python" -m pip install torch==1.12.1+cu113 torchvision==0.13.1+cu113 --extra-index-url https://download.pytorch.org/whl/cu113
-  "$python" -m pip install numpy==1.23.1 scipy==1.10.1 PyYAML tensorboard==2.8.0 'protobuf<3.21' ninja==1.11.1.3 nvidia-cuda-nvrtc-cu11==11.8.89 pillow imageio
+  "$python" -m pip install numpy==1.23.1 scipy==1.10.1 PyYAML tensorboard==2.8.0 six==1.16.0 'protobuf<3.21' ninja==1.11.1.3 nvidia-cuda-nvrtc-cu11==11.8.89 pillow imageio
   "$python" -m pip install --no-deps --no-build-isolation -e third_party/isaacgym/python
   "$python" scripts/prepare_legacy.py
   "$python" -m pip check
   "$python" -c 'import torch; print("Legacy installed:", torch.__version__)'
 fi
+"$python" cluster/check_runtime_imports.py "$method"
 # A ready marker is created only after all setup checks succeeded.
 touch "/project/.runtime/$method.ready"
 echo "$method: READY"

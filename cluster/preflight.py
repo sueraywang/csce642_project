@@ -33,4 +33,8 @@ print("Torch", torch.__version__, "CUDA", torch.version.cuda, "device", torch.cu
 for path in ["data/motions/manifest.json", "third_party/CompositeMotion/assets/humanoid.xml"]:
     if not Path(path).exists():
         raise SystemExit("Missing transferred project data: "+path)
+# Verify the real import tree, including resources/logging absent in bare bases.
+if args.method == "port":
+    from composite_motion.ov_backend import OvBackend
+from torch.utils.tensorboard import SummaryWriter
 print("Preflight passed; the smoke run will check simulation and training.", flush=True)

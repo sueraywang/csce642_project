@@ -91,3 +91,22 @@ The installer now uses Debian's archive for Bullseye security packages, with
 signature and package hash verification retained. It also removes APT cleanup
 hooks that target the read-only container. A completed port environment is
 preserved.
+
+
+For an existing install that reports missing `six` in the original learner or
+missing `apps/isaaclab.python.kit` in the port, extract the current
+`cluster-code-update.tar.gz`, then run the following in an allocated CPU session:
+
+```bash
+module load WebProxy
+bash cluster/repair_runtime.sh
+```
+
+The repair installs the explicit legacy logging dependency and checks both
+runtimes' actual import trees plus writing a TensorBoard event. It preserves
+the installed environments. GPU simulation remains covered by the smoke jobs.
+
+Build small updates with
+`python3 scripts/package_cluster.py --code-update --output outputs/cluster-code-update.tar.gz`.
+Unlike a plain Git archive, this includes the pinned Isaac Lab checkout's
+`apps/`, `VERSION`, and license resources required by its Python imports.

@@ -4,6 +4,9 @@ From: python:3.12-slim-bookworm
 %files
     requirements-ovphysx.txt /opt/requirements-ovphysx.txt
     third_party/IsaacLab3/source /opt/IsaacLab3/source
+    third_party/IsaacLab3/apps /opt/IsaacLab3/apps
+    third_party/IsaacLab3/VERSION /opt/IsaacLab3/VERSION
+    third_party/IsaacLab3/LICENSE /opt/IsaacLab3/LICENSE
 
 %post
     apt-get update
