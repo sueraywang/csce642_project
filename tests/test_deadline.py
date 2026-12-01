@@ -96,3 +96,71 @@ print(str(101+len(rows))+";example-cluster")
     result = subprocess.run(["bash", str(cluster/"submit_deadline.sh")], env=env, capture_output=True)
     assert result.returncode == 2
     assert len(log.read_text().splitlines()) == 6
+
+
+@pytest.mark.parametrize("slow_original_juggling", [False, True])
+def test_continuation_reuses_port_walking_and_submits_only_fitting_runs(tmp_path, slow_original_juggling):
+    import sys
+    root = Path(__file__).resolve().parents[1]
+    cluster = tmp_path/"cluster"
+    cluster.mkdir()
+    for name in ("continue_deadline.py", "check_deadline.py"):
+        shutil.copy(root/"cluster"/name, cluster/name)
+    base = tmp_path/"outputs/cluster"
+    base.mkdir(parents=True)
+    (base/"port-walk-full-job-id.txt").write_text("123\n")
+    logs = tmp_path/"logs"
+    logs.mkdir()
+    for task, method, job_id, index in [
+        ("walk", "original", "101", 0), ("juggle_walk", "original", "102", 0),
+        ("walk", "port", "103", 1), ("juggle_walk", "port", "104", 1)]:
+        folder = base/"smoke"/task/method
+        (folder/"seed-1").mkdir(parents=True)
+        (folder/"seed-1-status.json").write_text(json.dumps({"state": "complete"}))
+        (folder/"seed-1/evaluation.json").write_text(json.dumps(dict(
+            is_physics=True, task=task, training_seed=1, training_steps=409600,
+            evaluation_seed=1001, episode_budget=500, episodes=[{}]*100)))
+        seconds = 2.0 if slow_original_juggling and task == "juggle_walk" and method == "original" else 0.9
+        lines = [("Epoch: %d, Loss: 0 -- %.2fs" if method == "original"
+                  else "iteration=%d seconds=%.2f") % (i, seconds) for i in (11, 21, 31, 41)]
+        (logs/("composite-motion-%s_%d.log" % (job_id, index))).write_text("\n".join(lines))
+    binary = tmp_path/"bin"
+    binary.mkdir()
+    (binary/"squeue").write_text("#!/bin/sh\necho RUNNING\n")
+    (binary/"squeue").chmod(0o755)
+    (binary/"sbatch").write_text('''#!/usr/bin/env python3
+import json, os, pathlib, sys
+path = pathlib.Path(os.environ["MOCK_SLURM_LOG"])
+rows = path.read_text().splitlines() if path.exists() else []
+with path.open("a") as f: f.write(json.dumps(sys.argv[1:])+chr(10))
+print(201+len(rows))
+''')
+    (binary/"sbatch").chmod(0o755)
+    log = tmp_path/"submissions.jsonl"
+    env = dict(os.environ, PATH=str(binary)+os.pathsep+os.environ["PATH"],
+               MOCK_SLURM_LOG=str(log))
+    command = [sys.executable, str(cluster/"continue_deadline.py"), "--account", "EXAMPLE",
+               "--original-walk-smoke", "101", "--original-juggle-smoke", "102",
+               "--port-walk-smoke", "103", "--port-juggle-smoke", "104"]
+    first = subprocess.run(command, env=env, capture_output=True, text=True)
+    expected_count = 2 if slow_original_juggling else 4
+    assert (first.returncode != 0) == slow_original_juggling, first.stderr
+    commands = [json.loads(line) for line in log.read_text().splitlines()]
+    assert len(commands) == expected_count
+    assert "--array=0" in commands[0] and commands[0][-1] == "walk"
+    assert not any("--array=1" in row and row[-1] == "walk" for row in commands)
+    if not slow_original_juggling:
+        assert "--time=2-00:00:00" in commands[1]
+        assert "--dependency=afterok:201:123:202:203" in commands[3]
+    else:
+        assert not any(row[-1] == "cluster/collect_deadline.sbatch" for row in commands)
+        assert "EXCEEDS LIMIT" in first.stdout
+    # Repeated invocation reuses tracked jobs rather than duplicating them.
+    subprocess.run(command, env=env, capture_output=True, text=True)
+    assert len(log.read_text().splitlines()) == expected_count
+
+    # A checkpoint/evaluation file alone cannot override a failed run status.
+    (base/"smoke/walk/original/seed-1-status.json").write_text(json.dumps({"state": "failed"}))
+    failed = subprocess.run(command, env=env, capture_output=True, text=True)
+    assert failed.returncode != 0 and "Smoke not yet verified" in failed.stderr
+    assert len(log.read_text().splitlines()) == expected_count

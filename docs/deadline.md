@@ -124,3 +124,40 @@ The JSON records `n_training_seeds: 1` and does not invent a seed-level confiden
 interval. Full-budget labels are checked against the complete training-step
 counts. Preserve failed or missed-target results and describe them honestly.
 Copy the results out of scratch storage after completion.
+
+
+## Continue after mixed smoke retries
+
+Use `cluster/continue_deadline.py` on the login node (host Python 3.6+).
+It verifies all four saved smoke status/evaluation records, so successful
+completed array tasks do not need to remain in Slurm's memory. It reads the
+existing full port walking job ID from
+`outputs/cluster/port-walk-full-job-id.txt`, checks that the job is still queued
+or has a verified full result, and submits only missing full runs.
+
+```bash
+python3 cluster/continue_deadline.py --account YOUR_ALLOCATION   --original-walk-smoke ORIGINAL_WALK_ID   --original-juggle-smoke ORIGINAL_JUGGLE_ID   --port-walk-smoke PORT_WALK_ID   --port-juggle-smoke PORT_JUGGLE_ID
+```
+
+These arguments identify the actual log files for each successful smoke run.
+The command retains 36-hour walking requests and uses 48-hour juggling requests
+for this recovery path. The measured port juggling throughput of about
+1.19 seconds/update projects to 46.3 training hours plus the 30-minute allowance,
+so the earlier 40-hour request is insufficient. A 48-hour request has little
+margin; throughput and queues can still prevent completion within two days.
+Training schedules remain 100,000 walking and 140,000 juggling updates, with
+512 environments and one seed.
+
+Each remaining run must fit its requested limit before submission. Fitting
+runs can be submitted even when another run exceeds its limit; collection is
+queued only when all four full runs are accounted for. The JSON ledger
+`outputs/cluster/continuation.json` makes repeated invocations reuse submitted
+jobs. The measured estimates go to
+`outputs/cluster/deadline-estimate.json`.
+If a prior submission's result is uncertain or an untracked full output exists,
+the command stops for inspection rather than risking a duplicate original run.
+
+The combined full-job requests for this recovery profile are up to 168 GPU-hours
+(approximately 13,440 SUs at the conservative planning rate), plus smoke/setup
+costs. Actual charging follows HPRC's effective-core and GPU policy; check the
+live allocation balance with `myproject`.
