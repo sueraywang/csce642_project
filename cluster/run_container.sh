@@ -35,6 +35,10 @@ export SINGULARITYENV_XDG_CACHE_HOME=/jobtmp/cache
 export APPTAINERENV_XDG_CACHE_HOME=/jobtmp/cache
 export SINGULARITYENV_TMPDIR=/jobtmp
 export APPTAINERENV_TMPDIR=/jobtmp
+export SINGULARITYENV_PYTHONUNBUFFERED=1
+export APPTAINERENV_PYTHONUNBUFFERED=1
+export SINGULARITYENV_PYTHONFAULTHANDLER=1
+export APPTAINERENV_PYTHONFAULTHANDLER=1
 export SINGULARITYENV_OMP_NUM_THREADS=2
 export APPTAINERENV_OMP_NUM_THREADS=2
 exec "$container" exec "${gpu[@]}" --cleanenv   --bind "$PWD:/project,$job_tmp:/jobtmp" --pwd /project "$image" "$python" "$@"

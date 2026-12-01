@@ -110,3 +110,11 @@ Build small updates with
 `python3 scripts/package_cluster.py --code-update --output outputs/cluster-code-update.tar.gz`.
 Unlike a plain Git archive, this includes the pinned Isaac Lab checkout's
 `apps/`, `VERSION`, and license resources required by its Python imports.
+
+
+Original training and evaluation set `graphics_device=-1` for headless compute
+nodes. This follows NVIDIA's no-camera/headless convention and prevents an
+unnecessary graphics context. The wrappers enable unbuffered logs and Python
+fault handling so a native crash reports its active Python stack. Port startup
+also reports its stage and dumps a stack after three minutes of initialization.
+These diagnostics do not change training budgets or physics settings.

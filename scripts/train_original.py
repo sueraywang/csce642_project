@@ -8,6 +8,7 @@ import argparse
 import json
 from pathlib import Path
 import subprocess
+import signal
 import sys
 
 
@@ -34,10 +35,18 @@ def main():
     content = original.read_text()+"\ntraining_params.update("+repr(dict(
         max_epochs=args.iterations, num_envs=args.num_envs, batch_size=args.batch_size,
         save_interval=args.iterations, log_interval=10 if args.iterations >= 10 else 1))+")\n"
+    # Training uses proprioception only. Disable the graphics context on compute
+    # nodes, matching NVIDIA's headless/no-camera configuration.
+    content += "\nenv_params['graphics_device'] = -1\n"
     config.write_text(content)
-    result = subprocess.run([sys.executable, str(source/"main.py"), str(config), "--seed", str(args.seed),
+    print("Launching original learner with graphics_device=-1 (headless)", flush=True)
+    result = subprocess.run([sys.executable, "-u", "-X", "faulthandler", str(source/"main.py"), str(config), "--seed", str(args.seed),
                              "--ckpt", str(output)], cwd=source)
     if result.returncode:
+        if result.returncode < 0:
+            print("Original learner terminated by " + signal.Signals(-result.returncode).name,
+                  file=sys.stderr, flush=True)
+            raise SystemExit(128 - result.returncode)
         raise SystemExit(result.returncode)
     checkpoint = output/f"ckpt-{args.iterations}"
     if not checkpoint.exists():
@@ -45,6 +54,7 @@ def main():
     metadata = {"backend": "isaacgym", "is_physics": True, "task": args.task,
                 "training_seed": args.seed, "training_steps": args.iterations*8*args.num_envs,
                 "iterations": args.iterations, "num_envs": args.num_envs, "horizon": 8,
+                "graphics_device": -1,
                 "compatibility": json.loads((source/"compatibility.json").read_text()),
                 "checkpoint": str(checkpoint)}
     (output/"metadata.json").write_text(json.dumps(metadata, indent=2)+"\n")

@@ -27,6 +27,12 @@ def main():
     if args.backend == "isaac":
         from isaaclab.app import AppLauncher
         app = AppLauncher(headless=not args.render, device=args.device).app
+    print("Loading training modules", flush=True)
+    import faulthandler
+    faulthandler.enable()
+    # Startup may involve first-use native compilation; show its Python stack
+    # if it takes several minutes, without interrupting a healthy startup.
+    faulthandler.dump_traceback_later(180, repeat=True)
     from composite_motion.config import ExperimentConfig
     from composite_motion.trainer import Trainer, load_checkpoint, seed_everything
     from composite_motion.environment import CompositeEnv
@@ -49,7 +55,10 @@ def main():
     seed_everything(config.env.seed)
     env = None
     try:
+        print("Creating environment:", args.backend, config.env.task, config.env.num_envs, flush=True)
         env = CompositeEnv(config.env, args.backend, args.render)
+        faulthandler.cancel_dump_traceback_later()
+        print("Environment ready; starting training", flush=True)
         path = Trainer(env, config, args.output, args.resume, args.initialize).run()
         print(f"Checkpoint: {path}")
     except BaseException:
@@ -59,6 +68,7 @@ def main():
         sys.stderr.flush()
         raise
     finally:
+        faulthandler.cancel_dump_traceback_later()
         if env:
             env.close()
         if app:

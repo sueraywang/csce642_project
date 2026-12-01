@@ -41,6 +41,7 @@ def main():
     conf = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(conf)
     discriminators = {name: original_env.DiscriminatorConfig(**value) for name, value in conf.discriminators.items()}
+    conf.env_params = dict(conf.env_params, graphics_device=-1)
     env = getattr(original_env, conf.env_cls)(args.num_envs, discriminators=discriminators,
                                              compute_device=args.device, **conf.env_params)
     env.eval()
