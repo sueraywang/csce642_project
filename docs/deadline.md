@@ -58,8 +58,9 @@ The pinned CUDA 13 stack currently requires driver >=580. Obtain this output
 before building large images. The GPU allocation may have to wait in a queue;
 a login-node driver report does not establish GPU-node compatibility.
 
-Then follow docs/cluster.md for the source/data transfer, your own Isaac Gym
-installation and the two runtime images. The existing developer machine can
+For the verified Grace host and prebuilt Python images, follow
+[the Grace setup guide](grace-setup.md). The general docs/cluster.md also describes
+source/data transfer, your own Isaac Gym installation and custom runtime images. The existing developer machine can
 prepare the transfer archive using CPU only. Never copy your private SSH key
 to the cluster to clone the repository; the transfer archive avoids needing
 GitHub authentication on Grace.

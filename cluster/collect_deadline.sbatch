@@ -8,8 +8,7 @@
 #SBATCH --output=logs/%x-%j.log
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:?Submit from project root}"
-if command -v apptainer >/dev/null 2>&1; then container=apptainer; else container=singularity; fi
 for task in walk juggle_walk; do
-  "$container" exec --cleanenv --bind "$PWD:/project" --pwd /project     cluster/images/port.sif python cluster/collect.py --stage full --task "$task" --single-seed --seed 1
-  "$container" exec --cleanenv --bind "$PWD:/project" --pwd /project     cluster/images/port.sif python scripts/plot_study.py outputs/cluster/full --task "$task"
+  bash cluster/run_container.sh port cluster/collect.py --stage full --task "$task" --single-seed --seed 1
+  bash cluster/run_container.sh port scripts/plot_study.py outputs/cluster/full --task "$task"
 done

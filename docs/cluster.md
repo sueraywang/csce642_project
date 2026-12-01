@@ -1,5 +1,8 @@
 # Running on TAMU HPRC
 
+For Grace RHEL 8 with the downloaded official Python base images, use
+[the scratch-environment setup](grace-setup.md). It avoids custom image builds.
+
 The six walking runs (original/port × seeds 1, 2, 3) are independent. Submit
 them as a Slurm job array, one NVIDIA GPU per run. With all six scheduled at
 once, elapsed training approaches the longest individual run rather than the

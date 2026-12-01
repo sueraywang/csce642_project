@@ -24,6 +24,11 @@ if [[ "$mode" == --dry-run ]]; then
   printf '%q ' sbatch "--account=$account" --dependency=afterok:FULL_WALK:FULL_JUGGLE cluster/collect_deadline.sbatch; printf '\n'
   exit 0
 fi
+if [[ -f .runtime/base-images ]]; then
+  for method in port legacy; do
+    [[ -f ".runtime/$method.ready" ]] || { echo "Install $method first: bash cluster/setup_base_runtime.sh $method"; exit 2; }
+  done
+fi
 for image in cluster/images/legacy.sif cluster/images/port.sif; do
   [[ -f "$image" ]] || { echo "Missing runtime image: $image. Follow docs/cluster.md first."; exit 2; }
 done

@@ -8,5 +8,4 @@
 #SBATCH --output=logs/%x-%j.log
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:?Submit from project root}"
-if command -v apptainer >/dev/null 2>&1; then container=apptainer; else container=singularity; fi
-"$container" exec --cleanenv --bind "$PWD:/project" --pwd /project   cluster/images/port.sif python cluster/check_deadline.py "$@"
+bash cluster/run_container.sh port cluster/check_deadline.py "$@"
