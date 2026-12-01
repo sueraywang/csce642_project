@@ -25,7 +25,26 @@ native="/project/.runtime/native/$method"
 apt_dir="/project/.runtime/apt/$method"
 mkdir -p "$native" "$apt_dir/lists/partial" "$apt_dir/cache/archives/partial" "$apt_dir/debs"
 if [[ ! -f "$native/.complete" ]]; then
-  apt_opts=(-o "Dir::State::Lists=$apt_dir/lists" -o "Dir::Cache=$apt_dir/cache" -o Debug::NoLocking=1)
+  # Docker's APT cleanup hooks try to delete files in the read-only image.
+  # -c is loaded after the image configuration, so #clear removes those hooks.
+  cat > "$apt_dir/rootless.conf" <<'APTCONF'
+#clear APT::Update::Post-Invoke;
+#clear APT::Update::Post-Invoke-Success;
+#clear DPkg::Post-Invoke;
+APTCONF
+  lists="$(mktemp -d "$apt_dir/lists.XXXXXXXX")"
+  mkdir -p "$lists/partial"
+  apt_opts=(-c "$apt_dir/rootless.conf" -o "Dir::State::Lists=$lists"
+    -o "Dir::Cache=$apt_dir/cache" -o Debug::NoLocking=1 -o Acquire::Retries=3)
+  if [[ "$method" == legacy ]]; then
+    # Bullseye security packages moved off the live mirror after LTS ended.
+    # Only the archived index expiry is waived; signatures/hashes stay required.
+    cat > "$apt_dir/sources.list" <<'SOURCES'
+deb https://deb.debian.org/debian bullseye main
+deb [check-valid-until=no] https://archive.debian.org/debian-security bullseye-security main
+SOURCES
+    apt_opts+=(-o "Dir::Etc::sourcelist=$apt_dir/sources.list" -o Dir::Etc::sourceparts=-)
+  fi
   apt-get "${apt_opts[@]}" update
   (
     cd "$apt_dir/debs"

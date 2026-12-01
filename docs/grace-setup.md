@@ -82,3 +82,12 @@ bash cluster/run_container.sh legacy -c 'import torch; print(torch.__version__)'
 ```
 
 Gym/PhysX validation belongs in the allocated GPU smoke jobs.
+
+
+If legacy setup fails with a 404 for `libglib2.0-0` on
+`deb.debian.org/debian-security`, update the project code and rerun
+`bash cluster/setup_base_runtime.sh legacy` in an allocated CPU session.
+The installer now uses Debian's archive for Bullseye security packages, with
+signature and package hash verification retained. It also removes APT cleanup
+hooks that target the read-only container. A completed port environment is
+preserved.
