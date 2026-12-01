@@ -36,8 +36,10 @@ pathlib.Path(os.environ["MOCK_CONTAINER_LOG"]).write_text(json.dumps({
     assert result.returncode == 2
     venv = tmp_path/".venv-cluster-port/bin"
     venv.mkdir(parents=True)
-    (venv/"python").touch()
-    (venv/"python").chmod(0o755)
+    # Container-created venv links do not resolve in the host filesystem.
+    (venv/"python").symlink_to(tmp_path/"container-only/usr/local/bin/python3.12")
+    assert (venv/"python").is_symlink()
+    assert not (venv/"python").exists()
     (tmp_path/".runtime/port.ready").touch()
     subprocess.run([*command, "--gpu", "-u", "scripts/train.py"], env=env, check=True)
     data = json.loads(log.read_text())

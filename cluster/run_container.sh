@@ -12,7 +12,10 @@ image="$PWD/cluster/images/$method.sif"
 [[ -f "$image" ]] || { echo "Missing $image"; exit 2; }
 python=python
 if [[ -f .runtime/base-images ]]; then
-  [[ -f ".runtime/$method.ready" && -x ".venv-cluster-$method/bin/python" ]] || {
+  # venv Python links point into the container (/usr/local/bin), so a valid
+  # interpreter can appear dangling on the host. Resolve it inside Singularity.
+  [[ -f ".runtime/$method.ready" &&
+     ( -L ".venv-cluster-$method/bin/python" || -x ".venv-cluster-$method/bin/python" ) ]] || {
     echo "Runtime $method is not ready. Run: bash cluster/setup_base_runtime.sh $method"; exit 2;
   }
   python="/project/.venv-cluster-$method/bin/python"
