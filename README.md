@@ -53,7 +53,8 @@ automatically configure process-local WSL CUDA library paths.
 At 512 environments, measured walking updates take about 0.9 seconds after
 batching contact sensors. A 100,000-update walking run therefore takes roughly
 25 hours per seed before evaluation, with runtime varying as contact complexity
-changes. Original and port runs each need three seeds. Juggling uses the
+changes. A replicated original/port comparison uses three seeds; the deadline
+study below uses one seed and remains exploratory. Juggling uses the
 140,000-update schedule from the original configuration.
 
 ## Two-day core study
@@ -63,12 +64,52 @@ For the full-budget, one-seed original/port comparison on both tasks, see
 runs after smoke and timing checks, then collects single-seed comparisons
 without claiming training-seed uncertainty. Extensions are excluded.
 
+## Measured Grace results
+
+The core study used training seed 1 and 100 held-out evaluation episodes per
+policy (evaluation seed 1001, 500-step limit). Both walking runs completed
+100,000 updates. Original juggling completed 140,000; port juggling saved
+129,632 updates (92.6% of its requested budget) before interruption near its
+48-hour limit. Snap catching and fixed objective weights were used; extensions
+were excluded.
+
+| Task / evaluation metric | Original | Port |
+|---|---:|---:|
+| Walking target reward | 0.7962 | 0.0534 |
+| Walking mean episode length | 492.05 | 261.48 |
+| Walking fall rate | 2% | 70% |
+| Juggling + walking target reward | 0.4226 | 0.1253 |
+| Juggling reward | 0.9947 | 0.9219 |
+| Juggling + walking mean episode length | 500.00 | 476.86 |
+| Juggling + walking fall rate | 0% | 8% |
+
+The matched-budget walking comparison **does not meet the 10% reproduction
+criterion**. Juggling results are descriptive because training budgets differ.
+The port's recorded snap-mode catch rate is 86.6%; original catch counters were
+not instrumented, and this result is not contact-only catching.
+
+After extracting the Grace archive to `outputs/grace-results`, reproduce
+checkpoint-hash/episode-metric verification and all figures on CPU:
+
+```bash
+CUDA_VISIBLE_DEVICES= .venv3/bin/python scripts/analyze_grace.py \
+  --root outputs/grace-results --output outputs/grace-analysis
+```
+
+The output contains PNG/SVG figures, CSV source data, summary/validation JSON,
+and `figures-and-tables.zip`. Results remain ignored by Git. Learning plots
+label original rollout summaries separately from port completed-episode
+summaries. Original active episode age is not the same diagnostic as port
+completed episode length. One training seed does not estimate seed-to-seed
+uncertainty.
+
 ## Run on TAMU HPRC
 
 See [the cluster guide](docs/cluster.md) for transfer, separate container recipes,
 a short smoke check, and six parallel one-GPU Slurm jobs. The original development machine's full study
-was stopped while moving to this workflow. Cluster execution and image
-builds still need verification on an allocated node.
+was stopped while moving to this workflow. Both runtimes have now run on Grace
+A100 nodes. The completed deadline study used prebuilt Python containers and
+rootless scratch environments described in [the Grace setup guide](docs/grace-setup.md).
 
 ## Installation on another machine
 
