@@ -1,0 +1,27 @@
+{
+  "backend": "ovphysx",
+  "is_physics": true,
+  "torch": "2.11.0+cu130",
+  "device": "cuda:0",
+  "seed": 2,
+  "gpu": "NVIDIA A40",
+  "objective_names": [
+    "body_style",
+    "target"
+  ],
+  "resume": null,
+  "initialized_from": null,
+  "python": "3.12.16",
+  "packages": {
+    "torch": "2.11.0",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "isaaclab": "28.0.0",
+    "isaaclab_ov": "5.1.5",
+    "ovphysx": "0.6.4.72118723",
+    "ovstage": "0.2.1.385922",
+    "warp-lang": "1.17.0"
+  },
+  "source_sha256": "e5b975da71597d17d4acf20abd9c1bc5bfb1c31a16a3001cac867b10999bb134",
+  "motion_manifest_sha256": "b59a4aa5fd3ab561a26c37c76874b5cebc64add360505af41f384eb12f1ddb61"
+}
