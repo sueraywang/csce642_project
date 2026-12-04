@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 python_cmd="${PYTHON:-python3.8}"
 gym_path="${ISAACGYM_PATH:-$PWD/third_party/isaacgym}"
 test -f "$gym_path/python/setup.py" || { echo "Set ISAACGYM_PATH to your Isaac Gym Preview 4 installation"; exit 2; }
-command -v c++ >/dev/null || { echo "Load/install a C++ compiler for gymtorch first"; exit 2; }
+command -v c++ >/dev/null || { echo "Install a C++ compiler for gymtorch first"; exit 2; }
 "$python_cmd" -c 'import sys; assert sys.version_info[:2] == (3, 8), "Legacy requires Python 3.8"'
 if [[ ! -x .venv-legacy/bin/python ]]; then
   "$python_cmd" -m venv .venv-legacy

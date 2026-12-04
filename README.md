@@ -1,115 +1,103 @@
-# Composite Motion Learning — CSCE 642
+# Composite Motion Learning
 
-Reimplementation of CompositeMotion for standalone Isaac Lab/OvPhysX, compared
-with the official Isaac Gym baseline on walking and juggling while walking.
-The reported study used one training seed, snap catching, and fixed objective
-weights. The port did **not** meet the proposal's walking reproduction target.
+Local training and evaluation of an Isaac Lab/OvPhysX reimplementation of
+[CompositeMotion](https://github.com/xupei0610/CompositeMotion), with a separate
+launcher for the official Isaac Gym baseline. Tasks are target-directed walking
+and simultaneous juggling and walking. The default configs use snap catching
+and fixed objective weights. The port is not numerically equivalent to the
+original GRU/PopArt learner and did not meet the walking reproduction target.
 
-## Set up on TAMU Grace
+## Local setup
 
-Use Linux, an NVIDIA GPU compatible with CUDA 13 for the port, and
-Singularity/Apptainer. Keep both Python environments separate. The manifest
-`dependencies.json` pins upstream source revisions; `requirements-ovphysx.txt`
-pins the main simulator packages. Run these commands from the project root:
-
-```bash
-export CLUSTER_ACCOUNT=YOUR_ALLOCATION
-srun --account="$CLUSTER_ACCOUNT" --partition=short --nodes=1 --ntasks=1 \
-  --cpus-per-task=4 --mem=16G --time=02:00:00 --pty bash -i
-module load WebProxy
-mkdir -p cluster/images
-singularity pull cluster/images/port.sif docker://python:3.12-bookworm
-singularity pull cluster/images/legacy.sif docker://python:3.8-bullseye
-singularity exec --bind "$PWD:/project" --pwd /project cluster/images/port.sif \
-  python scripts/fetch_dependencies.py
-```
-
-Obtain your own licensed **Isaac Gym Preview 4** and extract it so that
-`third_party/isaacgym/python/setup.py` exists. Then, in the CPU allocation:
+Use Linux or WSL2, Python 3.12 with venv support, Git, a C++ compiler, and an
+NVIDIA GPU/driver compatible with CUDA 13. Native graphics runtime libraries
+such as libGL and GLib must be installed. The default 512-environment configs
+were tested on 40 GB GPUs; reduce `--num-envs` for a smaller GPU, recording the
+changed transition budget. Run all commands from the project root.
 
 ```bash
-bash cluster/setup_base_runtime.sh all
-bash cluster/run_container.sh port scripts/prepare_motions.py
-exit
+PYTHON=python3.12 bash scripts/setup_ovphysx.sh
+.venv3/bin/python scripts/validate_physics.py
 ```
 
-Setup installs Python 3.12/PyTorch 2.11 for the port and Python 3.8/PyTorch 1.12.1
-for the original, runs CPU checks, and prepares the original compatibility copy.
-Motion preparation converts the nine upstream clips to NPZ with a provenance
-manifest. For a compatible Linux machine outside Grace, use
-`PYTHON=python3.12 bash scripts/setup_ovphysx.sh` and
-`ISAACGYM_PATH=/path/to/isaacgym PYTHON=python3.8 bash scripts/setup_legacy.sh`.
+Setup creates `.venv3`, installs the pinned standalone simulator packages,
+fetches the revisions in `dependencies.json`, converts nine motion clips to
+`data/motions/`, and runs CPU tests. It does not start training.
 
-## Train and evaluate
-
-From the Grace login node, set your allocation in ignored `cluster/local.env`:
+## Train, evaluate, and resume
 
 ```bash
-cp cluster/local.env.example cluster/local.env
-# Edit CLUSTER_ACCOUNT in cluster/local.env.
-bash cluster/submit.sh smoke walk
-bash cluster/submit.sh smoke juggle_walk
-# Wait for all four smoke tasks to succeed; inspect squeue/sacct and logs/.
-CLUSTER_FULL_TIME=1-12:00:00 bash cluster/submit.sh full walk
-CLUSTER_FULL_TIME=2-00:00:00 bash cluster/submit.sh full juggle_walk
+.venv3/bin/python scripts/train.py --config configs/walk.json \
+  --seed 1 --output outputs/walk-seed1
+.venv3/bin/python scripts/evaluate.py outputs/walk-seed1/checkpoint.pt \
+  --episodes 100 --num-envs 32 --seed 1001 \
+  --output outputs/walk-seed1/evaluation.json
 ```
 
-Each array runs original (index 0) and port (index 1), seed 1, one GPU each.
-Smoke uses 100 updates; full schedules use 100,000 walking / 140,000 juggling
-updates, 512 environments, and horizon 8. Each completed run evaluates 100
-episodes with seed 1001 and saves under
-`outputs/cluster/{smoke,full}/{walk,juggle_walk}/{original,port}/seed-1/`.
-For three training seeds, set `CLUSTER_ARRAY=0-5%6` when submitting.
-Wall limits may stop training before its budget; retain the saved checkpoint
-and report its actual transition count. The original checkpoint does not
-contain optimizer state for exact training resumption.
+Use `configs/juggle_walk.json` and a new output directory for juggling.
+Defaults are 100,000 walking / 140,000 juggling updates, 512 environments, and
+8 rollout steps: 4,096 transitions per update. Training writes checkpoints,
+config, metadata, and metrics to the selected output directory. Inspect local
+learning curves with `.venv3/bin/python -m tensorboard.main --logdir outputs`.
 
-For individual port runs in an **allocated GPU session**:
+Resume interrupted port training or evaluate its latest saved checkpoint:
 
 ```bash
-bash cluster/run_container.sh port --gpu scripts/train.py \
-  --config configs/walk.json --output outputs/my-walk
-bash cluster/run_container.sh port --gpu scripts/evaluate.py \
-  outputs/my-walk/checkpoint.pt --episodes 100 --num-envs 32 --seed 1001 \
-  --output outputs/my-walk/evaluation.json
+.venv3/bin/python scripts/train.py --resume outputs/walk-seed1/checkpoint.pt \
+  --iterations 100000 --output outputs/walk-seed1
 ```
 
-Use `configs/juggle_walk.json` for juggling. `--resume CHECKPOINT` restores a
-port learner, with new simulator episodes. Original single-run entry points are
-`scripts/train_original.py` and `scripts/evaluate_original.py` inside the legacy
-runtime; their `--help` lists required seed and measured-budget metadata.
-`scripts/package_cluster.py` creates a transfer bundle when compute nodes cannot
-fetch dependencies; it excludes Isaac Gym, which must be transferred separately.
+Resume restores the learner, optimizers, RNG, and counters; simulator episodes
+restart. Only load checkpoints from trusted sources. Repeat with different
+`--seed` values and fresh output directories for independent training runs.
 
-## Reproduce analysis and check the code
+## Optional official baseline
 
-After restoring the separately shared Grace results archive to
-`outputs/grace-results`, regenerate the reported metrics and plots on CPU:
+Install Python 3.8 separately and obtain your own licensed Isaac Gym Preview 4.
+Keep the original environment separate from `.venv3`:
 
 ```bash
-bash cluster/run_container.sh port scripts/analyze_grace.py \
-  --root outputs/grace-results --output outputs/grace-analysis
-# Fresh full-budget arrays, after both methods finish:
-bash cluster/run_container.sh port cluster/collect.py \
-  --stage full --task walk --single-seed
+ISAACGYM_PATH=/path/to/isaacgym PYTHON=python3.8 bash scripts/setup_legacy.sh
+.venv-legacy/bin/python scripts/train_original.py --task walk --seed 1 \
+  --iterations 100000 --output outputs/original-walk-seed1
+.venv-legacy/bin/python scripts/evaluate_original.py --task walk \
+  --checkpoint outputs/original-walk-seed1/ckpt-100000 --training-seed 1 \
+  --training-steps 409600000 --episodes 100 --num-envs 32 --seed 1001 \
+  --output outputs/original-walk-seed1/evaluation.json
 ```
 
-Analysis checks saved metrics and checkpoint hashes. One training seed supports
-episode-level dispersion, not training-seed uncertainty; unequal budgets are
-not a matched-budget comparison. CPU-only tests require no downloaded simulator:
-`PYTHON=python3.12 bash scripts/setup_dev.sh`.
+For juggling use `--task juggle_walk --iterations 140000`; its full budget is
+573,440,000 transitions. Pass the actual saved budget to evaluation, or use
+`--unknown-training-budget` when it cannot be established. Original checkpoints
+do not contain optimizer state for exact resumption. The wrapper uses headless
+local GPU simulation and creates a compatibility copy of the upstream code.
 
-## Source and artifacts
+## Analyze and test
 
-`src/` contains the implementation; `scripts/`, `cluster/`, and the two task
-configs contain reproduction entry points. Downloaded code/data, environments,
-logs, results, trained policies, reports, and local archives are gitignored.
-Essential project source and tests are tracked. This is an AI-assisted
-reimplementation with MLPs and control/normalization differences, rather than
-an exact reproduction of the original GRU/PopArt learner.
+```bash
+.venv3/bin/python scripts/analyze.py outputs/walk-seed1/evaluation.json \
+  outputs/original-walk-seed1/evaluation.json --output outputs/analysis
+```
 
-The official [CompositeMotion](https://github.com/xupei0610/CompositeMotion)
-code (Xu et al., 2023), humanoid assets, and motion reader are reused; walking
-clips originate from LAFAN1 and juggling from FreeMoCap. Isaac Lab supplies the
-simulation framework. Preserve their licenses and dataset attribution; see
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Analysis runs on CPU, recomputes episode metrics, checks stored statistics,
+and writes JSON, CSV, and plots. Error bars are episode SD, not uncertainty
+across independently trained policies. Walking failure includes both falls and
+excessive retreat. Unequal budgets support descriptive comparisons only. For
+matched comparisons with three or more paired training seeds, use
+`scripts/compare.py --baseline FILES... --candidate FILES...`.
+
+CPU-only development needs no simulator or GPU:
+`PYTHON=python3.12 bash scripts/setup_dev.sh`. Run tests again with
+`CUDA_VISIBLE_DEVICES= .venv-dev/bin/python -m pytest -q`.
+
+## Source and attribution
+
+`src/` contains learning, task, and simulator code; `scripts/` contains local
+setup/run tools; `configs/` contains the two reproduction configs. Downloaded
+code/data, environments, results, trained policies, reports, logs, and local
+archives remain gitignored. Project code was written with AI assistance.
+
+The official CompositeMotion learner, humanoid assets, and motion reader are
+reused; walking clips originate from LAFAN1 and juggling from FreeMoCap.
+Isaac Lab supplies the simulation framework. Preserve upstream licenses and
+dataset attribution; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

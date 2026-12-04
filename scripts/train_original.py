@@ -35,8 +35,8 @@ def main():
     content = original.read_text()+"\ntraining_params.update("+repr(dict(
         max_epochs=args.iterations, num_envs=args.num_envs, batch_size=args.batch_size,
         save_interval=args.iterations, log_interval=10 if args.iterations >= 10 else 1))+")\n"
-    # Training uses proprioception only. Disable the graphics context on compute
-    # nodes, matching NVIDIA's headless/no-camera configuration.
+    # Training uses proprioception only, so the local GPU needs no graphics
+    # context or camera rendering.
     content += "\nenv_params['graphics_device'] = -1\n"
     config.write_text(content)
     print("Launching original learner with graphics_device=-1 (headless)", flush=True)

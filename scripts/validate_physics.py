@@ -29,7 +29,9 @@ def main():
             "max_reset_quaternion_error": orientation_error.max().item(),
             "per_body_position_error_m": dict(zip(library.body_names, position_error.mean(0).tolist()))}
         print(json.dumps(report, indent=2), flush=True)
-        Path("outputs/validation/articulation_fk.json").write_text(json.dumps(report, indent=2)+"\n")
+        output = Path("outputs/validation/articulation_fk.json")
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(report, indent=2)+"\n")
         if report["max_reset_position_error_m"] > .03:
             raise AssertionError("USD articulation and reference FK disagree")
         if report["max_reset_quaternion_error"] > .01:
