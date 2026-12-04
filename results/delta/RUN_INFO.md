@@ -24,7 +24,11 @@ Consistent with the Grace port seed 1 result (fall rate 0.70, target reward 0.05
 the port does not learn to walk. Training curves: `walk_seed2_curves.png`
 (1000-update moving average). The training fall rate drops to about 0.57 within
 2k updates and stays flat; target reward slowly rises from 0.06 to 0.13.
-The body style reward sits near −1.0 (it goes slightly below −1).
+The logged `reward/body_style` sits near −1.0 and its mean dips slightly
+below −1. This is expected, not a bug: the per-step style reward is clipped to
+[−1, 1] (`networks.py`), but on failure steps the trainer replaces every reward
+component with the −25 terminal reward (`trainer.py`) before logging, which
+pulls the mean under −1.
 
 ## Files (`full/walk/port/seed-2/`)
 
