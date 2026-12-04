@@ -13,6 +13,14 @@ htmlcov/
 third_party/
 data/
 outputs/
+results/
+output/
+logs/
+reports/
+research_notes/
+tmp/
+.local-archive/
+cluster/images/
 .native/
 .native-conda/
 *.usd
@@ -21,9 +29,19 @@ outputs/
 *.pt
 *.pth
 *.ckpt
+ckpt
+ckpt-*
+*.onnx
+*.npz
+*.npy
+*.pkl
+*.pickle
+*.log
+events.out.tfevents.*
 *.sif
 *.tar
 *.tar.gz
+*.zip
 
 # Machine/account settings and credentials
 .env

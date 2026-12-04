@@ -6,8 +6,8 @@
 #SBATCH --mem=32G
 #SBATCH --partition=gpu
 #SBATCH --gres=gpu:a100:1
-#SBATCH --time=1-16:00:00
-#SBATCH --array=0-5%6
+#SBATCH --time=2-00:00:00
+#SBATCH --array=0-1%2
 #SBATCH --signal=B:USR1@180
 #SBATCH --output=logs/%x-%A_%a.log
 

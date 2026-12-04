@@ -17,6 +17,6 @@ the exact original/patched hashes. It applies compatibility edits without
 changing the official Git checkout.
 
 The project source contains a reimplementation of the learning/task methods.
-Research attribution and known differences are in README.md and
-docs/implementation.md. The owners have not selected a license for the new
+Research attribution and known differences are summarized in README.md.
+The owners have not selected a license for the new
 project code; this preparation does not add a blanket open-source license.

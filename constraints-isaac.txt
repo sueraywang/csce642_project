@@ -1,9 +1,0 @@
-# Verified combination for Isaac Lab 2.3.0 / Isaac Sim 5.1.0 (Python 3.11)
-numpy==1.26.0
-torch==2.7.0
-packaging==23.0
-pytest==8.3.5
-wheel==0.45.1
-transformers==4.57.1
-click==8.1.7
-idna==3.10

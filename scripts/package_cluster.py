@@ -13,14 +13,14 @@ args = p.parse_args()
 root = Path(__file__).resolve().parents[1]
 output = args.output.resolve()
 output.parent.mkdir(parents=True, exist_ok=True)
-items = ["README.md", "CONTRIBUTING.md", "THIRD_PARTY_NOTICES.md", "dependencies.json", "pyproject.toml", "requirements-ovphysx.txt", "constraints-isaac.txt",
-         "src", "scripts", "configs", "tests", "docs", "cluster", "data/motions",
+items = ["README.md", "THIRD_PARTY_NOTICES.md", "dependencies.json", "pyproject.toml", "requirements-ovphysx.txt",
+         "src", "scripts", "configs", "tests", "cluster", "data/motions",
          "third_party/CompositeMotion", "third_party/IsaacLab3/source",
          "third_party/IsaacLab3/LICENSE", "third_party/IsaacLab3/apps",
          "third_party/IsaacLab3/VERSION"]
 if args.code_update:
     items = subprocess.check_output(["git", "ls-files", "-z"], cwd=root).decode().split("\0")
-    items = [item for item in items if item]
+    items = [item for item in items if item and (root/item).is_file()]
     items += ["third_party/IsaacLab3/apps", "third_party/IsaacLab3/VERSION",
               "third_party/IsaacLab3/LICENSE"]
 skip = {".git", "__pycache__", ".pytest_cache", "pretrained", "images"}

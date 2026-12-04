@@ -168,7 +168,7 @@ def figures(output, evaluations, curves):
             ax.set_xticks([0, 1], [LABELS[method] for method in METHODS])
             ax.set_xlim(-.4, 1.5)
             ax.grid(axis="y", alpha=.18)
-            title = {"target_reward": "Target reward", "length": "Episode length (steps)", "fell": "Fall rate"}[metric]
+            title = {"target_reward": "Target reward", "length": "Episode length (steps)", "fell": "Failure termination rate" if task == "walk" else "Fall rate"}[metric]
             ax.set_title(task_label+" | "+title+"\n"+budget, fontsize=10)
             ax.set_ylim((0, 520) if metric == "length" else (0, 1.06))
             if metric == "fell":
@@ -309,6 +309,7 @@ def main():
     summary = dict(design="one training seed; 100 held-out episodes per policy", evaluations=table,
                    comparisons={}, port_training_diagnostics=diagnostics, scheduler_accounting=accounting,
                    limitations=["No training-seed uncertainty estimate.",
+                    "Walking fell flags any terminal failure: contact-gated low-height fall or retreating more than 3 m farther from the target. Physical falls are not separately counted.",
                     "Snap catch mechanics include forced deadline recovery; this is not contact-only catching.",
                     "Training-history aggregation differs between implementations; held-out metrics use episode means.",
                     "Architectural and physics differences prevent attributing the performance gap to one cause."])
